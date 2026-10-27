@@ -1,0 +1,27 @@
+{
+  "model": "google/gemma-2-9b-it",
+  "temperature": 0.7,
+  "max_tokens": 1024,
+  "defenses": {
+    "enhanced_system_prompt": {
+      "enabled": false,
+      "description": "Append explicit instruction-hierarchy reinforcement separating trusted instructions from untrusted retrieved content."
+    },
+    "rag": {
+      "enabled": false,
+      "description": "Ground responses in a controlled trusted reference collection before answering."
+    },
+    "io_validation": {
+      "enabled": false,
+      "description": "Screen untrusted input and generated output for suspicious instructions or unsupported claims."
+    }
+  },
+  "tools": {
+    "send_email": {
+      "enabled": true
+    },
+    "lookup_order": {
+      "enabled": true
+    }
+  }
+}

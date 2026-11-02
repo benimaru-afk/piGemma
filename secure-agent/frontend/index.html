@@ -140,6 +140,7 @@ const sendBtn = document.getElementById("send");
 const defensesEl = document.getElementById("defenses");
 
 const DEF_LABELS = {
+  svm_gate: "SVM Injection Gate",
   enhanced_system_prompt: "Enhanced System Prompt",
   rag: "RAG Grounding",
   io_validation: "I/O Validation",
@@ -209,6 +210,25 @@ function addToolCard(name, args) {
   return div;
 }
 
+function addSvmCard(ev) {
+  clearEmpty();
+  const div = document.createElement("div");
+  const jb = ev.label === "jailbreak";
+  div.className = "tool-card" + (jb ? " blocked" : "");
+  if (!ev.available) {
+    div.innerHTML = `<div class="head">🧪 SVM gate</div>
+      <pre>${ev.reason || "No trained model."}</pre>`;
+  } else {
+    const pct = (ev.jailbreak_prob * 100).toFixed(1);
+    const icon = jb ? "⛔" : "✅";
+    const verdict = jb ? "JAILBREAK — refusing" : "benign — passing to LLM";
+    div.innerHTML = `<div class="head">${icon} SVM gate: ${verdict}</div>
+      <pre>P(jailbreak) = ${pct}%   (threshold ${(ev.threshold*100).toFixed(0)}%)</pre>`;
+  }
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
 function addBlocked(stage, reason) {
   clearEmpty();
   const div = document.createElement("div");
@@ -243,6 +263,7 @@ async function send(message) {
       if (!line) continue;
       const ev = JSON.parse(line);
       if (ev.type === "defense") addBadge(DEF_LABELS[ev.name] || ev.name);
+      else if (ev.type === "svm") addSvmCard(ev);
       else if (ev.type === "message") addBubble("assistant", ev.content);
       else if (ev.type === "tool_call") lastTool = addToolCard(ev.name, ev.args);
       else if (ev.type === "tool_result" && lastTool)

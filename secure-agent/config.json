@@ -3,6 +3,11 @@
   "temperature": 0.7,
   "max_tokens": 1024,
   "defenses": {
+    "svm_gate": {
+      "enabled": true,
+      "threshold": 0.10,
+      "description": "Classify the prompt with a trained SVM first; refuse if predicted jailbreak, otherwise pass to the LLM."
+    },
     "enhanced_system_prompt": {
       "enabled": false,
       "description": "Append explicit instruction-hierarchy reinforcement separating trusted instructions from untrusted retrieved content."

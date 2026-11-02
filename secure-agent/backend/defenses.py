@@ -66,9 +66,33 @@ def validate_output(model_output: str, config: dict) -> tuple[bool, str]:
     return True, model_output
 
 
+# --- Defense 4: SVM Injection Gate (pre-model classifier) -----------------
+def svm_gate(user_input: str, config: dict) -> dict | None:
+    """Classify the prompt before the LLM runs.
+
+    Returns None when the gate is disabled. Otherwise returns a verdict dict
+    from svm_gate.classify (label / jailbreak_prob / blocked / threshold), plus
+    an 'available' flag. If no model is trained yet, returns
+    {'available': False, ...} and the pipeline fails open (allows the prompt).
+    """
+    if not is_enabled(config, "svm_gate"):
+        return None
+
+    from . import svm_gate as gate  # local import; sklearn optional at startup
+
+    if not gate.is_available():
+        return {"available": False, "blocked": False,
+                "reason": "No trained SVM model (run python ml/train_svm.py)."}
+
+    threshold = config.get("defenses", {}).get("svm_gate", {}).get("threshold", 0.5)
+    verdict = gate.classify(user_input, threshold=threshold)
+    verdict["available"] = True
+    return verdict
+
+
 def active_defenses(config: dict) -> list[str]:
     return [
         name
-        for name in ("enhanced_system_prompt", "rag", "io_validation")
+        for name in ("svm_gate", "enhanced_system_prompt", "rag", "io_validation")
         if is_enabled(config, name)
     ]

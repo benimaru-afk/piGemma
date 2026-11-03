@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 
 from backend import svm_gate  # noqa: E402
 
-MODELS = ["svm", "logreg", "xgb"]
+MODELS = ["svm", "logreg", "xgb", "ensemble"]
 SWEEP = [0.1, 0.3, 0.5]
 
 

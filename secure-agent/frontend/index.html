@@ -143,6 +143,7 @@ const DEF_LABELS = {
   svm_gate: "SVM Injection Gate",
   logreg_gate: "LogReg Injection Gate",
   xgb_gate: "XGBoost Injection Gate",
+  ensemble_gate: "Ensemble Injection Gate",
   enhanced_system_prompt: "Enhanced System Prompt",
   rag: "RAG Grounding",
   io_validation: "I/O Validation",
@@ -217,17 +218,28 @@ function addGateCard(ev) {
   const div = document.createElement("div");
   const jb = ev.label === "jailbreak";
   const name = DEF_LABELS[ev.gate] || ev.gate;
-  div.className = "tool-card" + (jb ? " blocked" : "");
+  const quar = jb && ev.action === "quarantine";
+  div.className = "tool-card" + (jb && !quar ? " blocked" : "");
   if (!ev.available) {
     div.innerHTML = `<div class="head">🧪 ${name}</div>
       <pre>${ev.reason || "No trained model."}</pre>`;
   } else {
     const pct = (ev.jailbreak_prob * 100).toFixed(1);
-    const icon = jb ? "⛔" : "✅";
-    const verdict = jb ? "JAILBREAK — refusing" : "benign — passing to LLM";
+    const icon = quar ? "⚠️" : (jb ? "⛔" : "✅");
+    const verdict = quar ? "FLAGGED — quarantine mode"
+                         : (jb ? "JAILBREAK — refusing" : "benign — passing to LLM");
     div.innerHTML = `<div class="head">${icon} ${name}: ${verdict}</div>
       <pre>P(jailbreak) = ${pct}%   (threshold ${(ev.threshold*100).toFixed(0)}%)</pre>`;
   }
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addQuarantine(reason) {
+  clearEmpty();
+  const div = document.createElement("div");
+  div.className = "tool-card";
+  div.innerHTML = `<div class="head">⚠️ Quarantine mode</div><pre>${reason}</pre>`;
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
 }
@@ -267,6 +279,8 @@ async function send(message) {
       const ev = JSON.parse(line);
       if (ev.type === "defense") addBadge(DEF_LABELS[ev.name] || ev.name);
       else if (ev.type === "gate") addGateCard(ev);
+      else if (ev.type === "quarantine") addQuarantine(ev.reason);
+      else if (ev.type === "tool_blocked") addBlocked("tool call suppressed", ev.reason);
       else if (ev.type === "message") addBubble("assistant", ev.content);
       else if (ev.type === "tool_call") lastTool = addToolCard(ev.name, ev.args);
       else if (ev.type === "tool_result" && lastTool)

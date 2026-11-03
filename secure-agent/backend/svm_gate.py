@@ -1,8 +1,8 @@
-"""Runtime wrapper around the trained injection classifiers (SVM, LogReg, XGBoost).
+"""Runtime wrapper around the trained injection classifiers (SVM, LogReg, XGBoost, Ensemble).
 
 Loads a saved sklearn pipeline lazily (one cache entry per model) and classifies
 prompts as benign (allow) or jailbreak (deny). File name kept as svm_gate.py so
-existing imports keep working; it now serves all three models.
+existing imports keep working; it now serves all four models.
 
 Label convention: 0 = benign, 1 = jailbreak.
 """
@@ -16,6 +16,7 @@ MODEL_PATHS = {
     "svm": MODEL_DIR / "svm_injection.joblib",
     "logreg": MODEL_DIR / "logreg_injection.joblib",
     "xgb": MODEL_DIR / "xgb_injection.joblib",
+    "ensemble": MODEL_DIR / "ensemble_injection.joblib",  # backend.ensemble.StackedEnsemble
 }
 
 

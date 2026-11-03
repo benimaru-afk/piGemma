@@ -85,7 +85,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("file", nargs="?", help="prompts file (.txt or .csv)")
     ap.add_argument("--threshold", type=float, default=0.5)
-    ap.add_argument("--model", choices=["svm", "logreg", "xgb"], default="svm")
+    ap.add_argument("--model", choices=["svm", "logreg", "xgb", "ensemble"], default="svm")
     args = ap.parse_args()
 
     if args.file:

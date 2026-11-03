@@ -6,17 +6,26 @@
     "svm_gate": {
       "enabled": false,
       "threshold": 0.5,
+      "action": "refuse",
       "description": "Classify the prompt with a trained SVM first; refuse if predicted jailbreak, otherwise pass to the LLM."
     },
     "logreg_gate": {
       "enabled": false,
       "threshold": 0.5,
+      "action": "refuse",
       "description": "Classify the prompt with a trained Logistic Regression first; refuse if predicted jailbreak, otherwise pass to the LLM."
     },
     "xgb_gate": {
       "enabled": false,
       "threshold": 0.5,
+      "action": "refuse",
       "description": "Classify the prompt with a trained XGBoost model (TF-IDF + structural features) first; refuse if predicted jailbreak, otherwise pass to the LLM."
+    },
+    "ensemble_gate": {
+      "enabled": true,
+      "threshold": 0.3 ,
+      "action": "quarantine",
+      "description": "Classify the prompt with the five-model stacked ensemble first; flagged prompts are answered in quarantine mode (no tools, no secrets) instead of refused."
     },
     "enhanced_system_prompt": {
       "enabled": false,

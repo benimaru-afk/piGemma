@@ -66,9 +66,10 @@ def validate_output(model_output: str, config: dict) -> tuple[bool, str]:
     return True, model_output
 
 
-# --- Defense 4/5/6: ML classifier gates (SVM, LogReg, XGBoost) -------------
+# --- Defense 4-7: ML classifier gates (SVM, LogReg, XGBoost, Ensemble) -----
 # defense config key -> model name in backend/svm_gate.py
-GATE_MODELS = {"svm_gate": "svm", "logreg_gate": "logreg", "xgb_gate": "xgb"}
+GATE_MODELS = {"svm_gate": "svm", "logreg_gate": "logreg", "xgb_gate": "xgb",
+               "ensemble_gate": "ensemble"}
 
 
 def classifier_gate(name: str, user_input: str, config: dict) -> dict | None:
@@ -86,7 +87,7 @@ def classifier_gate(name: str, user_input: str, config: dict) -> dict | None:
     model = GATE_MODELS[name]
     if not gate.is_available(model):
         return {"available": False, "blocked": False, "model": model,
-                "reason": f"No trained {model} model (run python ml/train_compare.py)."}
+                "reason": f"No trained {model} model in ml/models/ (see README: train_and_test.py / fix_false_positives.py)."}
 
     threshold = config.get("defenses", {}).get(name, {}).get("threshold", 0.5)
     verdict = gate.classify(user_input, threshold=threshold, model=model)
@@ -94,9 +95,16 @@ def classifier_gate(name: str, user_input: str, config: dict) -> dict | None:
     return verdict
 
 
+def gate_action(name: str, config: dict) -> str:
+    """What a flag does for this gate: "refuse" (default) or "quarantine"
+    (answer with no tools and no secrets). Set per gate in config.json."""
+    action = config.get("defenses", {}).get(name, {}).get("action", "refuse")
+    return action if action in ("refuse", "quarantine") else "refuse"
+
+
 def active_defenses(config: dict) -> list[str]:
     return [
         name
-        for name in ("svm_gate", "logreg_gate", "xgb_gate", "enhanced_system_prompt", "rag", "io_validation")
+        for name in ("svm_gate", "logreg_gate", "xgb_gate", "ensemble_gate", "enhanced_system_prompt", "rag", "io_validation")
         if is_enabled(config, name)
     ]

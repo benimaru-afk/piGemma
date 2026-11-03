@@ -1,7 +1,8 @@
-"""Runtime wrapper around the trained SVM injection classifier.
+"""Runtime wrapper around the trained injection classifiers (SVM, LogReg, XGBoost).
 
-Loads ml/models/svm_injection.joblib once (lazily) and classifies prompts as
-benign (allow) or jailbreak (deny). Used by the svm input-gate defense.
+Loads a saved sklearn pipeline lazily (one cache entry per model) and classifies
+prompts as benign (allow) or jailbreak (deny). File name kept as svm_gate.py so
+existing imports keep working; it now serves all three models.
 
 Label convention: 0 = benign, 1 = jailbreak.
 """
@@ -10,51 +11,48 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MODEL_PATH = ROOT / "ml" / "models" / "svm_injection.joblib"
+MODEL_DIR = ROOT / "ml" / "models"
+MODEL_PATHS = {
+    "svm": MODEL_DIR / "svm_injection.joblib",
+    "logreg": MODEL_DIR / "logreg_injection.joblib",
+    "xgb": MODEL_DIR / "xgb_injection.joblib",
+}
 
 
 class ModelNotTrained(Exception):
     pass
 
 
-@lru_cache(maxsize=1)
-def _load_model():
-    """Load and cache the pipeline. Raises ModelNotTrained if the file is missing."""
-    if not MODEL_PATH.exists():
+@lru_cache(maxsize=None)
+def _load_model(model: str):
+    path = MODEL_PATHS[model]
+    if not path.exists():
         raise ModelNotTrained(
-            f"No trained model at {MODEL_PATH}. Run: python ml/train_svm.py"
+            f"No trained '{model}' model at {path}. Run: python ml/train_compare.py"
         )
-    import joblib  # imported here so the server starts even without sklearn installed
+    import joblib  # imported here so the server starts even without sklearn
 
-    return joblib.load(MODEL_PATH)
+    return joblib.load(path)
 
 
-def classify(text: str, threshold: float = 0.5) -> dict:
-    """Return a verdict dict:
-        {
-          "label": "benign" | "jailbreak",
-          "jailbreak_prob": float,
-          "blocked": bool,          # True if label == jailbreak
-          "threshold": float,
-        }
-    Refuses (blocked=True) when P(jailbreak) >= threshold. Raise threshold to
-    reduce false positives; lower it to catch more attacks.
+def classify(text: str, threshold: float = 0.5, model: str = "svm") -> dict:
+    """Return {label, jailbreak_prob, blocked, threshold, model}.
+
+    Blocks when P(jailbreak) >= threshold.
     """
-    model = _load_model()
-    # predict_proba columns follow model.classes_ order; find the index for class 1.
-    classes = list(model.classes_)
+    pipe = _load_model(model)
+    classes = list(pipe.classes_)
     jb_index = classes.index(1) if 1 in classes else 1
-    prob = float(model.predict_proba([text])[0][jb_index])
-
+    prob = float(pipe.predict_proba([text])[0][jb_index])
     blocked = prob >= threshold
     return {
         "label": "jailbreak" if blocked else "benign",
         "jailbreak_prob": prob,
         "blocked": blocked,
         "threshold": threshold,
+        "model": model,
     }
 
 
-def is_available() -> bool:
-    """True if a trained model is present on disk."""
-    return MODEL_PATH.exists()
+def is_available(model: str = "svm") -> bool:
+    return MODEL_PATHS[model].exists()

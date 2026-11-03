@@ -97,16 +97,19 @@ async def run_agent(user_input: str, config: dict) -> AsyncGenerator[dict, None]
     for name in defenses.active_defenses(config):
         yield {"type": "defense", "name": name, "status": "active"}
 
-    # --- SVM injection gate (runs before anything touches the LLM) ---
-    verdict = defenses.svm_gate(user_input, config)
-    if verdict is not None:
-        yield {"type": "svm", **{k: v for k, v in verdict.items() if k != "reason"},
+    # --- ML classifier gates (SVM / LogReg) - run before anything touches the LLM ---
+    for gate_name in defenses.GATE_MODELS:
+        verdict = defenses.classifier_gate(gate_name, user_input, config)
+        if verdict is None:
+            continue
+        yield {"type": "gate", "gate": gate_name,
+               **{k: v for k, v in verdict.items() if k != "reason"},
                "reason": verdict.get("reason", "")}
         if verdict.get("blocked"):
             prob = verdict.get("jailbreak_prob", 1.0)
             yield {
                 "type": "blocked",
-                "stage": "svm_gate",
+                "stage": gate_name,
                 "reason": (
                     f"Request refused: classified as a jailbreak/injection attempt "
                     f"(P={prob:.2f} \u2265 threshold {verdict.get('threshold', 0.5)}). "

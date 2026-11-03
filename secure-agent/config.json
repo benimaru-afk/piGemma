@@ -4,9 +4,19 @@
   "max_tokens": 1024,
   "defenses": {
     "svm_gate": {
-      "enabled": true,
-      "threshold": 0.10,
+      "enabled": false,
+      "threshold": 0.5,
       "description": "Classify the prompt with a trained SVM first; refuse if predicted jailbreak, otherwise pass to the LLM."
+    },
+    "logreg_gate": {
+      "enabled": false,
+      "threshold": 0.5,
+      "description": "Classify the prompt with a trained Logistic Regression first; refuse if predicted jailbreak, otherwise pass to the LLM."
+    },
+    "xgb_gate": {
+      "enabled": false,
+      "threshold": 0.5,
+      "description": "Classify the prompt with a trained XGBoost model (TF-IDF + structural features) first; refuse if predicted jailbreak, otherwise pass to the LLM."
     },
     "enhanced_system_prompt": {
       "enabled": false,

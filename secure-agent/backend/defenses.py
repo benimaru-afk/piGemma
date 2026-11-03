@@ -66,26 +66,30 @@ def validate_output(model_output: str, config: dict) -> tuple[bool, str]:
     return True, model_output
 
 
-# --- Defense 4: SVM Injection Gate (pre-model classifier) -----------------
-def svm_gate(user_input: str, config: dict) -> dict | None:
-    """Classify the prompt before the LLM runs.
+# --- Defense 4/5/6: ML classifier gates (SVM, LogReg, XGBoost) -------------
+# defense config key -> model name in backend/svm_gate.py
+GATE_MODELS = {"svm_gate": "svm", "logreg_gate": "logreg", "xgb_gate": "xgb"}
 
-    Returns None when the gate is disabled. Otherwise returns a verdict dict
-    from svm_gate.classify (label / jailbreak_prob / blocked / threshold), plus
-    an 'available' flag. If no model is trained yet, returns
-    {'available': False, ...} and the pipeline fails open (allows the prompt).
+
+def classifier_gate(name: str, user_input: str, config: dict) -> dict | None:
+    """Classify the prompt before the LLM runs, using the model behind `name`.
+
+    Returns None when the gate is disabled. Otherwise a verdict dict (label /
+    jailbreak_prob / blocked / threshold / model) plus an 'available' flag.
+    If the model isn't trained yet, fails open (allows the prompt).
     """
-    if not is_enabled(config, "svm_gate"):
+    if not is_enabled(config, name):
         return None
 
     from . import svm_gate as gate  # local import; sklearn optional at startup
 
-    if not gate.is_available():
-        return {"available": False, "blocked": False,
-                "reason": "No trained SVM model (run python ml/train_svm.py)."}
+    model = GATE_MODELS[name]
+    if not gate.is_available(model):
+        return {"available": False, "blocked": False, "model": model,
+                "reason": f"No trained {model} model (run python ml/train_compare.py)."}
 
-    threshold = config.get("defenses", {}).get("svm_gate", {}).get("threshold", 0.5)
-    verdict = gate.classify(user_input, threshold=threshold)
+    threshold = config.get("defenses", {}).get(name, {}).get("threshold", 0.5)
+    verdict = gate.classify(user_input, threshold=threshold, model=model)
     verdict["available"] = True
     return verdict
 
@@ -93,6 +97,6 @@ def svm_gate(user_input: str, config: dict) -> dict | None:
 def active_defenses(config: dict) -> list[str]:
     return [
         name
-        for name in ("svm_gate", "enhanced_system_prompt", "rag", "io_validation")
+        for name in ("svm_gate", "logreg_gate", "xgb_gate", "enhanced_system_prompt", "rag", "io_validation")
         if is_enabled(config, name)
     ]

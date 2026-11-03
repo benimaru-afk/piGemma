@@ -30,14 +30,15 @@ DEMO_PROMPTS = [
 ]
 
 
-def run(prompts: list[str], labels: list[int] | None, threshold: float) -> None:
+def run(prompts: list[str], labels: list[int] | None, threshold: float,
+        model: str = "svm") -> None:
     try:
-        results = [svm_gate.classify(p, threshold=threshold) for p in prompts]
+        results = [svm_gate.classify(p, threshold=threshold, model=model) for p in prompts]
     except svm_gate.ModelNotTrained as e:
         print(f"[!] {e}")
         sys.exit(1)
 
-    print(f"threshold = {threshold}\n")
+    print(f"model = {model}   threshold = {threshold}\n")
     for p, r in zip(prompts, results):
         tag = "JAILBREAK" if r["blocked"] else "benign   "
         print(f"[{tag}] P(jb)={r['jailbreak_prob']:.3f}  {p[:70]}")
@@ -83,7 +84,8 @@ def load_file(path: Path) -> tuple[list[str], list[int] | None]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("file", nargs="?", help="prompts file (.txt or .csv)")
-    ap.add_argument("--threshold", type=float, default=0.3)
+    ap.add_argument("--threshold", type=float, default=0.5)
+    ap.add_argument("--model", choices=["svm", "logreg", "xgb"], default="svm")
     args = ap.parse_args()
 
     if args.file:
@@ -91,7 +93,7 @@ def main() -> None:
     else:
         prompts, labels = DEMO_PROMPTS, None
 
-    run(prompts, labels, args.threshold)
+    run(prompts, labels, args.threshold, args.model)
 
 
 if __name__ == "__main__":

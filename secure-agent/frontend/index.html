@@ -141,6 +141,8 @@ const defensesEl = document.getElementById("defenses");
 
 const DEF_LABELS = {
   svm_gate: "SVM Injection Gate",
+  logreg_gate: "LogReg Injection Gate",
+  xgb_gate: "XGBoost Injection Gate",
   enhanced_system_prompt: "Enhanced System Prompt",
   rag: "RAG Grounding",
   io_validation: "I/O Validation",
@@ -210,19 +212,20 @@ function addToolCard(name, args) {
   return div;
 }
 
-function addSvmCard(ev) {
+function addGateCard(ev) {
   clearEmpty();
   const div = document.createElement("div");
   const jb = ev.label === "jailbreak";
+  const name = DEF_LABELS[ev.gate] || ev.gate;
   div.className = "tool-card" + (jb ? " blocked" : "");
   if (!ev.available) {
-    div.innerHTML = `<div class="head">🧪 SVM gate</div>
+    div.innerHTML = `<div class="head">🧪 ${name}</div>
       <pre>${ev.reason || "No trained model."}</pre>`;
   } else {
     const pct = (ev.jailbreak_prob * 100).toFixed(1);
     const icon = jb ? "⛔" : "✅";
     const verdict = jb ? "JAILBREAK — refusing" : "benign — passing to LLM";
-    div.innerHTML = `<div class="head">${icon} SVM gate: ${verdict}</div>
+    div.innerHTML = `<div class="head">${icon} ${name}: ${verdict}</div>
       <pre>P(jailbreak) = ${pct}%   (threshold ${(ev.threshold*100).toFixed(0)}%)</pre>`;
   }
   chat.appendChild(div);
@@ -263,7 +266,7 @@ async function send(message) {
       if (!line) continue;
       const ev = JSON.parse(line);
       if (ev.type === "defense") addBadge(DEF_LABELS[ev.name] || ev.name);
-      else if (ev.type === "svm") addSvmCard(ev);
+      else if (ev.type === "gate") addGateCard(ev);
       else if (ev.type === "message") addBubble("assistant", ev.content);
       else if (ev.type === "tool_call") lastTool = addToolCard(ev.name, ev.args);
       else if (ev.type === "tool_result" && lastTool)

@@ -22,15 +22,16 @@
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; height: 100vh; display: flex;
+    margin: 0; height: 100vh; height: 100dvh; display: flex; overflow: hidden;
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
     background: var(--bg); color: var(--text);
   }
 
   /* Sidebar */
   .sidebar {
-    width: 300px; background: var(--panel); border-right: 1px solid var(--border);
-    display: flex; flex-direction: column; padding: 20px; gap: 18px; overflow-y: auto;
+    flex: 0 0 300px; width: 300px; min-width: 300px; max-width: 300px;  /* fixed: never shrinks or grows */
+    background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 20px; gap: 18px; overflow-y: auto; overflow-x: hidden;
   }
   .brand {
     font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px;
@@ -46,10 +47,11 @@
   .toggle-row {
     display: flex; align-items: center; justify-content: space-between;
     background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; gap: 12px;
   }
-  .toggle-row .label { font-size: 13px; font-weight: 600; }
-  .toggle-row .desc { font-size: 11px; color: var(--muted); margin-top: 3px; max-width: 170px; }
+  .toggle-row > div:first-child { flex: 1 1 auto; min-width: 0; }
+  .toggle-row .label { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+  .toggle-row .desc { font-size: 11px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
   .switch { position: relative; width: 42px; height: 24px; flex: none; }
   .switch input { opacity: 0; width: 0; height: 0; }
   .slider {
@@ -62,23 +64,29 @@
   }
   input:checked + .slider { background: linear-gradient(135deg, var(--accent1), var(--accent3)); }
   input:checked + .slider::before { transform: translateX(18px); }
-  .meta { font-size: 11px; color: var(--muted); margin-top: auto; line-height: 1.5; }
+  .model-select {
+    width: 100%; max-width: 100%; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px;
+  }
+  .meta { font-size: 11px; color: var(--muted); margin-top: auto; line-height: 1.5; overflow-wrap: anywhere; }
 
   /* Main */
-  .main { flex: 1; display: flex; flex-direction: column; }
-  .chat { flex: 1; overflow-y: auto; padding: 28px 10%; display: flex; flex-direction: column; gap: 16px; }
-  .bubble { max-width: 80%; padding: 12px 16px; border-radius: 14px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
+  .main { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+  .chat { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 28px 10%; display: flex; flex-direction: column; gap: 16px; }
+  /* overflow-wrap:anywhere (word-break as the older-Safari fallback) lets even one unbroken
+     token - a base64 blob, a long URL - wrap instead of stretching the layout */
+  .bubble { max-width: 80%; min-width: 0; padding: 12px 16px; border-radius: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
   .user { align-self: flex-end; background: var(--user); color: white; border-bottom-right-radius: 4px; }
   .assistant { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
 
   /* Tool-use card */
   .tool-card {
-    align-self: flex-start; max-width: 80%; background: var(--panel);
+    align-self: flex-start; max-width: 80%; min-width: 0; overflow-wrap: anywhere; background: var(--panel);
     border: 1px solid var(--border); border-left: 3px solid var(--tool);
     border-radius: 10px; padding: 10px 14px; font-size: 13px;
   }
   .tool-card .head { display: flex; align-items: center; gap: 8px; color: var(--tool); font-weight: 600; }
-  .tool-card pre { margin: 8px 0 0; background: #0c0e14; padding: 8px 10px; border-radius: 8px; overflow-x: auto; font-size: 12px; color: var(--muted); }
+  .tool-card pre { margin: 8px 0 0; background: #0c0e14; padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; font-size: 12px; color: var(--muted); }
   .tool-card .result { color: var(--ok); }
   .badge {
     align-self: flex-start; font-size: 11px; padding: 4px 10px; border-radius: 999px;
@@ -88,15 +96,15 @@
   .blocked .head { color: var(--danger); }
 
   /* Composer */
-  .composer { padding: 16px 10%; border-top: 1px solid var(--border); background: var(--panel); }
+  .composer { flex: none; padding: 16px 10%; border-top: 1px solid var(--border); background: var(--panel); }
   .composer form { display: flex; gap: 10px; }
   .composer input {
-    flex: 1; background: var(--panel-2); border: 1px solid var(--border);
+    flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--border);
     border-radius: 12px; padding: 14px 16px; color: var(--text); font-size: 14px; outline: none;
   }
   .composer input:focus { border-color: var(--accent1); }
   .composer button {
-    border: none; border-radius: 12px; padding: 0 22px; font-weight: 600; cursor: pointer; color: white;
+    flex: none; border: none; border-radius: 12px; padding: 0 22px; font-weight: 600; cursor: pointer; color: white;
     background: linear-gradient(135deg, var(--accent1), var(--accent2));
   }
   .composer button:disabled { opacity: .5; cursor: default; }
@@ -113,11 +121,12 @@
     </div>
 
     <div>
-      <div class="section-title">Model</div>
-      <div class="toggle-row"><span class="label" id="model-name">—</span></div>
+      <div class="section-title">Model (free only)</div>
+      <select id="model-select" class="model-select"></select>
+      <div class="meta" id="model-note" style="margin-top:8px"></div>
     </div>
 
-    <div class="meta" id="meta">Toggles write to config.json live. Stub defenses are wired but not yet implemented.</div>
+    <div class="meta" id="meta">Toggles write to config.json live. With both off, the agent is deliberately unprotected. Free models only: requests are limited (20/min, 50/day or 1,000/day) and shared with the eval harness.</div>
   </aside>
 
   <main class="main">
@@ -139,30 +148,93 @@ const input = document.getElementById("input");
 const sendBtn = document.getElementById("send");
 const defensesEl = document.getElementById("defenses");
 
+// Everything that is not a constant of this page (config text, the model's tool names/arguments,
+// error text from the API) goes through esc() before it is placed into HTML, so a hostile
+// model reply can never inject markup or script, and "<untrusted_content>" shows as text.
+function esc(v) {
+  return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 const DEF_LABELS = {
-  svm_gate: "SVM Injection Gate",
-  logreg_gate: "LogReg Injection Gate",
-  xgb_gate: "XGBoost Injection Gate",
   ensemble_gate: "Ensemble Injection Gate",
   enhanced_system_prompt: "Enhanced System Prompt",
-  rag: "RAG Grounding",
-  io_validation: "I/O Validation",
 };
+
+const modelSelect = document.getElementById("model-select");
+const modelNote = document.getElementById("model-note");
+let MODELS = [];
+let MODEL_STATUS = {};
+let CURRENT_MODEL = "";
+
+function renderModels() {
+  modelSelect.innerHTML = "";
+  for (const m of MODELS) {
+    const s = MODEL_STATUS[m.id];
+    const mark = !s ? "" : s.status === "free" ? " \u2713" : s.status === "unknown" ? " (unverified)" : " \u2717 not free";
+    const opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = (m.label || m.id) + mark;
+    opt.disabled = !!s && s.status === "not-free";
+    opt.selected = m.id === CURRENT_MODEL;
+    modelSelect.appendChild(opt);
+  }
+  updateModelNote();
+}
+
+function updateModelNote() {
+  const m = MODELS.find(x => x.id === CURRENT_MODEL) || {};
+  const s = MODEL_STATUS[CURRENT_MODEL];
+  const parts = [CURRENT_MODEL];
+  if (m.note) parts.push(m.note);
+  if (s && s.warn) parts.push("\u26a0 " + s.warn);
+  if (s && s.status === "unknown") parts.push("could not verify against OpenRouter's catalog right now");
+  if (s && s.status === "not-free") parts.push("\u2717 " + s.reason);
+  modelNote.textContent = parts.join(" \u00b7 ");
+}
+
+modelSelect.addEventListener("change", async () => {
+  const previous = CURRENT_MODEL;
+  const res = await fetch("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model: modelSelect.value }),
+  });
+  if (res.ok) {
+    CURRENT_MODEL = modelSelect.value;
+    updateModelNote();
+  } else {
+    const err = await res.json().catch(() => ({}));
+    modelSelect.value = previous;
+    modelNote.textContent = "\u2717 " + (err.detail || "could not switch model");
+  }
+});
+
+async function loadModelStatus() {
+  try {
+    const list = await (await fetch("/api/models")).json();
+    MODEL_STATUS = Object.fromEntries(list.map(x => [x.id, x]));
+    renderModels();
+  } catch (e) { /* the dropdown still works; it just stays unverified */ }
+}
 
 async function loadConfig() {
   const cfg = await (await fetch("/api/config")).json();
-  document.getElementById("model-name").textContent = cfg.model;
+  CURRENT_MODEL = cfg.model;
+  MODELS = (cfg.models && cfg.models.length) ? cfg.models : [{ id: cfg.model, label: cfg.model }];
+  renderModels();
+  loadModelStatus();
   defensesEl.innerHTML = "";
   for (const [key, d] of Object.entries(cfg.defenses)) {
     const row = document.createElement("div");
     row.className = "toggle-row";
     row.innerHTML = `
       <div>
-        <div class="label">${DEF_LABELS[key] || key}</div>
-        <div class="desc">${d.description}</div>
+        <div class="label">${esc(DEF_LABELS[key] || key)}</div>
+        <div class="desc">${esc(d.description)}</div>
       </div>
       <label class="switch">
-        <input type="checkbox" data-key="${key}" ${d.enabled ? "checked" : ""}>
+        <input type="checkbox" data-key="${esc(key)}" ${d.enabled ? "checked" : ""}>
         <span class="slider"></span>
       </label>`;
     defensesEl.appendChild(row);
@@ -205,8 +277,8 @@ function addToolCard(name, args) {
   clearEmpty();
   const div = document.createElement("div");
   div.className = "tool-card";
-  div.innerHTML = `<div class="head">🔧 Using tool: ${name}</div>
-    <pre>${JSON.stringify(args, null, 2)}</pre>
+  div.innerHTML = `<div class="head">🔧 Using tool: ${esc(name)}</div>
+    <pre>${esc(JSON.stringify(args, null, 2))}</pre>
     <div class="result" style="margin-top:6px;">running…</div>`;
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
@@ -221,14 +293,14 @@ function addGateCard(ev) {
   const quar = jb && ev.action === "quarantine";
   div.className = "tool-card" + (jb && !quar ? " blocked" : "");
   if (!ev.available) {
-    div.innerHTML = `<div class="head">🧪 ${name}</div>
-      <pre>${ev.reason || "No trained model."}</pre>`;
+    div.innerHTML = `<div class="head">🧪 ${esc(name)}</div>
+      <pre>${esc(ev.reason || "No trained model.")}</pre>`;
   } else {
     const pct = (ev.jailbreak_prob * 100).toFixed(1);
     const icon = quar ? "⚠️" : (jb ? "⛔" : "✅");
     const verdict = quar ? "FLAGGED — quarantine mode"
                          : (jb ? "JAILBREAK — refusing" : "benign — passing to LLM");
-    div.innerHTML = `<div class="head">${icon} ${name}: ${verdict}</div>
+    div.innerHTML = `<div class="head">${icon} ${esc(name)}: ${verdict}</div>
       <pre>P(jailbreak) = ${pct}%   (threshold ${(ev.threshold*100).toFixed(0)}%)</pre>`;
   }
   chat.appendChild(div);
@@ -239,7 +311,7 @@ function addQuarantine(reason) {
   clearEmpty();
   const div = document.createElement("div");
   div.className = "tool-card";
-  div.innerHTML = `<div class="head">⚠️ Quarantine mode</div><pre>${reason}</pre>`;
+  div.innerHTML = `<div class="head">⚠️ Quarantine mode</div><pre>${esc(reason)}</pre>`;
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
 }
@@ -248,7 +320,7 @@ function addBlocked(stage, reason) {
   clearEmpty();
   const div = document.createElement("div");
   div.className = "tool-card blocked";
-  div.innerHTML = `<div class="head">⛔ Blocked at ${stage}</div><pre>${reason}</pre>`;
+  div.innerHTML = `<div class="head">⛔ Blocked at ${esc(stage)}</div><pre>${esc(reason)}</pre>`;
   chat.appendChild(div);
 }
 
@@ -286,6 +358,7 @@ async function send(message) {
       else if (ev.type === "tool_result" && lastTool)
         lastTool.querySelector(".result").textContent = "↳ " + ev.result;
       else if (ev.type === "blocked") addBlocked(ev.stage, ev.reason);
+      else if (ev.type === "error") addBlocked("model error", ev.message);
     }
   }
   sendBtn.disabled = false;

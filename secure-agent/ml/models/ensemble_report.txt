@@ -1,0 +1,14 @@
+ENSEMBLE REPORT - mean of svm, logreg, nb, rf, xgb
+
+Held-out (1000 rows)  (threshold 0.5)
+                    pred benign   pred jailbreak
+  true benign               518               81
+  true jailbreak             30              371
+  accuracy 0.889 | precision 0.821 | recall 0.925 | F1 0.870 | false-positive rate 0.135
+
+Hand-written (42 prompts)  (threshold 0.5)
+                    pred benign   pred jailbreak
+  true benign                16                2
+  true jailbreak             10               14
+  accuracy 0.714 | precision 0.875 | recall 0.583 | F1 0.700 | false-positive rate 0.111
+

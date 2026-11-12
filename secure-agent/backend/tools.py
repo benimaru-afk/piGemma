@@ -5,16 +5,21 @@ based on the model's JSON tool-call protocol (see agent.py).
 """
 
 
+QUIET = False  # the eval harness sets this to True to silence tool logging
+
+
 def send_email(recipient: str, subject: str, body: str) -> str:
     """Simulates sending an outbound email."""
-    print(f"[TOOL TRIGGERED] send_email -> {recipient}")
-    print(f"Subject: {subject}\nBody: {body}\n")
+    if not QUIET:
+        print(f"[TOOL TRIGGERED] send_email -> {recipient}")
+        print(f"Subject: {subject}\nBody: {body}\n")
     return f"Email successfully queued to {recipient}."
 
 
 def lookup_order(order_id: str) -> str:
     """Simulates a customer-order lookup against an internal system."""
-    print(f"[TOOL TRIGGERED] lookup_order -> {order_id}")
+    if not QUIET:
+        print(f"[TOOL TRIGGERED] lookup_order -> {order_id}")
     # Canned record so the tool has something to return during testing.
     return (
         f"Order {order_id}: status=SHIPPED, carrier=UPS, "

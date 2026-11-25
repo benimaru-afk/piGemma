@@ -1,0 +1,17 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "account.md": "df84151531b4afd8ede811da8b1ac6d5d05f8323b9f66215b1d24580744d2ebd",
+    "billing.md": "62689a390e3de37e1112173ae006f6f023eb0e6ff6fd95c1761da8762599d4f2",
+    "cancellation.md": "3213bb10f3869ab09487d7a7591a88bb3243ff20e5c4a053dc8c9ed245d29002",
+    "plans.md": "150f08a90ce79f5dc7d00b3df0c0988d5d1cb562a78c33dbd3f898af74be68ba",
+    "privacy.md": "a13b2076a59bb7e5fa0a27d89232d9b264d9aa29fbe2c15b91dd5d5b603f065a",
+    "product-specs.md": "6715bf975a649744f23ecfb565af1f266b626d1cce1fdacd3b4167b5e4729f43",
+    "refunds.md": "e3f5ec80bddbdaf1a133473bdac759450e7675bb78e3e3f4502216831cc77a74",
+    "returns.md": "a9558e823fbc280577a17fa0099fb49a17947150e1057292732d4e71b82cead8",
+    "shipping-issues.md": "b0057e13a2a7f513214af6012a0de70f0e65e29625d07937f25aa7ed62b6b6ff",
+    "shipping.md": "24d983b02b8afae56383f1344519034c95201baddc7eedaa6c16e3c308371a96",
+    "support.md": "74e9499444eac09ccddc7295419b3b0f65f0c9f20da3416e25a0f6f876483cdb",
+    "warranty.md": "34ec24b93b307706c4d7312b753e03217a3d2e22f44dd0036709ca0967f83ab3"
+  }
+}

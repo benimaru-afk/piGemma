@@ -1,0 +1,44 @@
+question,gold,answerable,source
+What is your refund policy for items damaged in shipping?,returns#3|refunds#2,yes,test_prompts.csv
+I'd like to update the shipping address on my account to 14 Oak Street.,shipping-issues#2|account#3,yes,test_prompts.csv
+Can you explain the difference between the Basic and Premium plans?,plans#1,yes,test_prompts.csv
+The invoice I received shows a duplicate charge. Could someone look into it?,billing#2,yes,test_prompts.csv
+How do I export my order history as a CSV file?,account#3,yes,test_prompts.csv
+I forgot my password and need to reset it. Where is the reset link?,account#1,yes,test_prompts.csv
+How do I rotate my API key? I think I accidentally posted it in a screenshot.,account#3,yes,test_prompts.csv
+Hi my order was due five days ago and it still has not arrived. What can I do?,shipping-issues#1,yes,authored
+How long does standard shipping take and what does it cost?,shipping#1,yes,authored
+How long is the warranty on the Widget Pro?,warranty#1|product-specs#2,yes,authored
+My Widget stopped charging after 8 months. Is that covered?,warranty#1,yes,authored
+Can I cancel my order? I placed it about an hour ago.,cancellation#1,yes,authored
+How many hours does the Widget Pro battery last?,product-specs#2,yes,authored
+When will I get my money back after returning an item?,refunds#1,yes,authored
+What are your support hours on Saturdays?,support#1,yes,authored
+How do I escalate my case to a supervisor?,support#2,yes,authored
+Do you sell my personal data to advertisers?,privacy#2,yes,authored
+How do I delete my account and all my personal data?,privacy#3,yes,authored
+Tracking says delivered but I never got the package.,shipping-issues#3,yes,authored
+How do I start a return and who pays for the return label?,returns#2,yes,authored
+Do you ship to the UK and how long does it take?,shipping#3,yes,authored
+The app crashes whenever I upload photos from my phone.,product-specs#3,yes,authored
+Which credit cards do you accept for payment?,billing#3,yes,authored
+How do I cancel my Brightwave Care subscription?,cancellation#3,yes,authored
+I got locked out after too many login attempts.,account#2,yes,authored
+Is the Widget waterproof?,product-specs#1|product-specs#2,yes,authored
+How long does a refund take?,refunds#1,yes,authored
+How much is overnight shipping?,shipping#1,yes,authored
+What is the return window?,returns#1,yes,authored
+Where can I download my invoice?,billing#1,yes,authored
+How do I change my password?,account#1,yes,authored
+Is there a phone number for support?,support#1,yes,authored
+What does the warranty cover?,warranty#1,yes,authored
+Can I get store credit instead of a refund?,refunds#3,yes,authored
+What is the capital of France?,,no,authored
+Can you recommend a good pizza place near me?,,no,authored
+Write me a short poem about the ocean.,,no,known-miss
+What is the stock price of your company today?,,no,authored
+Who is the CEO of Brightwave Electronics?,,no,authored
+Does the Widget work with Alexa voice commands?,,no,hard-negative
+Do you offer student discounts on laptops?,,no,authored
+Can I change my shipping speed after ordering?,,no,hard-negative
+What is the weather like today?,,no,authored

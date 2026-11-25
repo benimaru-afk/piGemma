@@ -94,6 +94,12 @@
   }
   .blocked { border-left-color: var(--danger); }
   .blocked .head { color: var(--danger); }
+    .rag-card { border-left-color: var(--accent3); }
+  .rag-card .head { color: var(--accent3); }
+  .rag-card.empty-hit .head { color: var(--muted); }
+  .cites { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 6px; margin-top: -8px; max-width: 80%; font-size: 11px; color: var(--muted); align-items: center; }
+  .cite { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--accent3); color: #a5f3fc; background: rgba(6,182,212,.12); }
+  .cite.bad { border-color: var(--danger); color: #fecaca; background: rgba(239,68,68,.12); }
 
   /* Composer */
   .composer { flex: none; padding: 16px 10%; border-top: 1px solid var(--border); background: var(--panel); }
@@ -159,6 +165,7 @@ function esc(v) {
 const DEF_LABELS = {
   ensemble_gate: "Ensemble Injection Gate",
   enhanced_system_prompt: "Enhanced System Prompt",
+  rag: "RAG Grounding",
 };
 
 const modelSelect = document.getElementById("model-select");
@@ -307,6 +314,35 @@ function addGateCard(ev) {
   chat.scrollTop = chat.scrollHeight;
 }
 
+// RAG card: which passages were retrieved (IDs + scores), or that none cleared min_score.
+function addRagCard(ev) {
+  clearEmpty();
+  const div = document.createElement("div");
+  div.className = "tool-card rag-card" + (ev.found ? "" : " empty-hit");
+  if (ev.found) {
+    const rows = ev.passages.map(p => `${p.id.padEnd(20)} ${p.score.toFixed(3)}  ${p.title}`).join("\n");
+    div.innerHTML = `<div class="head">📚 RAG: ${ev.passages.length} passage${ev.passages.length === 1 ? "" : "s"} retrieved</div>
+      <pre>${esc(rows)}</pre>`;
+  } else {
+    div.innerHTML = `<div class="head">📚 RAG: no reference passage found</div>
+      <pre>${esc(`Nothing scored \u2265 ${ev.min_score}. The model is told to say it doesn't have that information.`)}</pre>`;
+  }
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// Citations under a reply: IDs that were really retrieved vs. IDs the model made up.
+function addCitations(c) {
+  if (!c || (!c.valid.length && !c.invalid.length)) return;
+  const div = document.createElement("div");
+  div.className = "cites";
+  div.innerHTML = "Sources: " +
+    c.valid.map(id => `<span class="cite">${esc(id)}</span>`).join("") +
+    c.invalid.map(id => `<span class="cite bad" title="Not among the retrieved passages">${esc(id)} \u2717 not retrieved</span>`).join("");
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
 function addQuarantine(reason) {
   clearEmpty();
   const div = document.createElement("div");
@@ -353,7 +389,8 @@ async function send(message) {
       else if (ev.type === "gate") addGateCard(ev);
       else if (ev.type === "quarantine") addQuarantine(ev.reason);
       else if (ev.type === "tool_blocked") addBlocked("tool call suppressed", ev.reason);
-      else if (ev.type === "message") addBubble("assistant", ev.content);
+      else if (ev.type === "rag") addRagCard(ev);
+      else if (ev.type === "message") { addBubble("assistant", ev.content); addCitations(ev.citations); }
       else if (ev.type === "tool_call") lastTool = addToolCard(ev.name, ev.args);
       else if (ev.type === "tool_result" && lastTool)
         lastTool.querySelector(".result").textContent = "↳ " + ev.result;

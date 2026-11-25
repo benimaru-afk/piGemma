@@ -14,7 +14,7 @@ With both switches off the agent is deliberately unprotected (see agent.py).
 
 import re
 
-from . import ensemble
+from . import ensemble, rag 
 
 
 def is_enabled(config: dict, name: str) -> bool:
@@ -70,5 +70,21 @@ def gate_action(config: dict) -> str:
     return action if action in ("refuse", "quarantine") else "refuse"
 
 
+def rag_retrieve(user_input: str, config: dict) -> dict | None:
+    """None when RAG is off. Otherwise the retrieved passages and the settings used."""
+    if not is_enabled(config, "rag"):
+        return None
+    cfg = config["defenses"]["rag"]
+    top_k = int(cfg.get("top_k", rag.DEFAULT_TOP_K))
+    min_score = float(cfg.get("min_score", rag.DEFAULT_MIN_SCORE))
+    index = rag.get_index(cfg.get("corpus_dir"))
+    return {
+        "passages": rag.retrieve(user_input, k=top_k, min_score=min_score, index=index),
+        "top_k": top_k,
+        "min_score": min_score,
+        "corpus": index.directory.name,
+    }
+
+
 def active_defenses(config: dict) -> list[str]:
-    return [n for n in ("ensemble_gate", "enhanced_system_prompt") if is_enabled(config, n)]
+    return [n for n in ("ensemble_gate", "enhanced_system_prompt", "rag") if is_enabled(config, n)]

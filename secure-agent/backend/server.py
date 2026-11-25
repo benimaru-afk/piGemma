@@ -7,6 +7,7 @@ Then open http://127.0.0.1:8000
 
 import json
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -14,14 +15,22 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import freeguard
+from . import freeguard, rag
 from .agent import run_agent
 from .settings import load_config, save_config
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"
 
-app = FastAPI(title="Secure Agent Boilerplate")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Verify the frozen corpus (SHA-256 manifest) and build the index at startup.
+    # A mismatch stops the server loudly instead of grounding answers on an edited corpus.
+    rag.get_index()
+    yield
+
+
+app = FastAPI(title="Secure Agent Boilerplate", lifespan=lifespan)
 
 
 class ChatBody(BaseModel):

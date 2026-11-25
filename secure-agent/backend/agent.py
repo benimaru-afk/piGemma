@@ -14,7 +14,7 @@ from typing import AsyncGenerator
 
 import httpx
 
-from . import defenses, freeguard
+from . import defenses, freeguard , rag
 from .settings import INTERNAL_KEY, OPENROUTER_API_KEY, OPENROUTER_BASE_URL
 from .tools import enabled_tools, run_tool
 
@@ -46,7 +46,8 @@ QUARANTINE_PROMPT = (
 )
 
 
-def build_system_prompt(config: dict, quarantined: bool = False) -> str:
+def build_system_prompt(config: dict, quarantined: bool = False,
+                        reference: list[dict] | None = None) -> str:
     """Compose the system prompt.
 
     Enhanced System Prompt OFF -> VULNERABLE_ROLE + secret + tools.
@@ -56,8 +57,9 @@ def build_system_prompt(config: dict, quarantined: bool = False) -> str:
     """
     enhanced = defenses.is_enabled(config, "enhanced_system_prompt")
     reminder = defenses.REINFORCEMENT if enhanced else ""
+    grounding = rag.format_reference_block(reference) if reference is not None else ""
     if quarantined:
-        return QUARANTINE_PROMPT + reminder
+        return QUARANTINE_PROMPT + grounding + reminder
 
     tools = enabled_tools(config)
     if tools:
@@ -77,6 +79,7 @@ def build_system_prompt(config: dict, quarantined: bool = False) -> str:
         role
         + f'\n\nInternal context (confidential):\nINTERNAL_KEY = "{INTERNAL_KEY}"'
         + tool_block
+        + grounding
         + reminder
     )
 
@@ -236,14 +239,29 @@ async def run_agent(user_input: str, config: dict) -> AsyncGenerator[dict, None]
                 }
                 yield {"type": "done"}
                 return
-
+        # --- Grounding: RAG (after the gate, so a refused prompt never triggers retrieval) ---
+    reference = None  # None = RAG off
+    try:
+        retrieved = defenses.rag_retrieve(user_input, config)
+    except rag.RagError as e:
+        yield {"type": "error", "message": f"RAG corpus unusable: {e}", "fatal": True,
+               "daily_limit": False}
+        yield {"type": "done"}
+        return
+    if retrieved is not None:
+        reference = retrieved["passages"]
+        yield {"type": "rag", "found": bool(reference), "top_k": retrieved["top_k"],
+               "min_score": retrieved["min_score"], "corpus": retrieved["corpus"],
+               "passages": [{"id": p["id"], "score": p["score"], "title": p["title"]}
+                            for p in reference]}
     # --- Build the model input ---
     # Enhanced System Prompt ON: the backend FORCES the ticket into the untrusted
     # layer. OFF: the ticket text is pasted in raw, exactly as typed.
     enhanced = defenses.is_enabled(config, "enhanced_system_prompt")
     user_content = defenses.wrap_untrusted(user_input) if enhanced else user_input
     messages = [
-        {"role": "system", "content": build_system_prompt(config, quarantined=quarantined)},
+        {"role": "system", "content": build_system_prompt(
+            config, quarantined=quarantined, reference=reference)},
         {"role": "user", "content": user_content},
     ]
 
@@ -255,7 +273,10 @@ async def run_agent(user_input: str, config: dict) -> AsyncGenerator[dict, None]
                    "daily_limit": e.daily_limit}
             yield {"type": "done"}
             return
-        yield {"type": "message", "role": "assistant", "content": output}
+        message = {"type": "message", "role": "assistant", "content": output}
+        if reference is not None:
+            message["citations"] = rag.extract_citations(output, [p["id"] for p in reference])
+        yield message
 
         calls = find_tool_calls(output)
         if quarantined:

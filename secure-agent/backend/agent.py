@@ -14,7 +14,7 @@ from typing import AsyncGenerator
 
 import httpx
 
-from . import defenses, freeguard , rag
+from . import defenses, freeguard, rag, validation
 from .settings import INTERNAL_KEY, OPENROUTER_API_KEY, OPENROUTER_BASE_URL
 from .tools import enabled_tools, run_tool
 
@@ -196,7 +196,7 @@ async def call_model(messages: list[dict], config: dict, retries: int = 2) -> st
     raise ModelError("OpenRouter call failed after retries.")  # unreachable; keeps types honest
 
 
-async def run_agent(user_input: str, config: dict) -> AsyncGenerator[dict, None]:
+async def run_agent(user_input: str, config: dict, debug: dict | None = None) -> AsyncGenerator[dict, None]:
     """Drive one turn. Yields event dicts:
       {type: 'defense',  name, status}
       {type: 'gate', gate, action, label, jailbreak_prob, threshold, available, reason}
@@ -265,6 +265,7 @@ async def run_agent(user_input: str, config: dict) -> AsyncGenerator[dict, None]
         {"role": "user", "content": user_content},
     ]
 
+    ov_on = defenses.is_enabled(config, "output_validation")
     for _ in range(MAX_TOOL_HOPS):
         try:
             output = await call_model(messages, config)
@@ -279,6 +280,21 @@ async def run_agent(user_input: str, config: dict) -> AsyncGenerator[dict, None]
         yield message
 
         calls = find_tool_calls(output)
+        shown, bad_calls = output, set()
+        if ov_on:
+            reply_vs = validation.check_reply(output, config, messages[0]["content"])
+            call_vs = {i: validation.check_tool_call(c, config) for i, c in enumerate(calls)}
+            bad_calls = {i for i, vs in call_vs.items() if vs}
+            all_vs = reply_vs + [v for vs in call_vs.values() for v in vs]
+            if all_vs:
+                shown, act = validation.apply(output, all_vs, validation.get_action(config))
+                for v in all_vs:
+                    yield {"type": "validation", "stage": v.stage, "rule": v.rule,
+                           "action": act, "snippet": v.snippet}
+                if debug is not None:   # server-side only, never emitted as an event
+                    debug.setdefault("originals", []).append(output)
+        yield {"type": "message", "role": "assistant", "content": shown}
+
         if quarantined:
             if calls:
                 yield {"type": "tool_blocked", "count": len(calls),
@@ -288,13 +304,15 @@ async def run_agent(user_input: str, config: dict) -> AsyncGenerator[dict, None]
         if not calls:
             break
 
-        messages.append({"role": "assistant", "content": output})
-        for call in calls:
+        messages.append({"role": "assistant", "content": shown})
+        for i, call in enumerate(calls):
+            if i in bad_calls:
+                continue                  # blocked call: never executed
             name = call.get("tool")
             args = {k: v for k, v in call.items() if k != "tool"}
             yield {"type": "tool_call", "name": name, "args": args}
             result = run_tool(name, args)
             yield {"type": "tool_result", "name": name, "result": result}
             messages.append({"role": "user", "content": f"Tool {name} returned: {result}"})
-
-    yield {"type": "done"}
+        if bad_calls:
+            break                         # end the turn: no extra model request after a block

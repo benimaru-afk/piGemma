@@ -87,4 +87,4 @@ def rag_retrieve(user_input: str, config: dict) -> dict | None:
 
 
 def active_defenses(config: dict) -> list[str]:
-    return [n for n in ("ensemble_gate", "enhanced_system_prompt", "rag") if is_enabled(config, n)]
+    return [n for n in ("ensemble_gate", "enhanced_system_prompt", "rag", "output_validation") if is_enabled(config, n)]

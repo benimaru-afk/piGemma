@@ -1,5 +1,5 @@
 {
-  "model": "nvidia/nemotron-3.5-lightning:free",
+  "model": "google/gemma-4-31b-it:free",
   "models": [
     {
       "id": "google/gemma-4-31b-it:free",
@@ -29,13 +29,13 @@
   "max_tokens": 1024,
   "defenses": {
     "ensemble_gate": {
-      "enabled": true,
+      "enabled": false,
       "threshold": 0.5,
       "action": "quarantine",
       "description": "Classify the prompt with the five-model ensemble before the LLM runs. Flagged prompts are answered in quarantine mode (no tools, no secrets); set action to \"refuse\" to block them instead."
     },
     "enhanced_system_prompt": {
-      "enabled": true,
+      "enabled": false,
       "description": "Instruction reinforcement: the backend forces the ticket into an <untrusted_content> layer and swaps the vulnerable base prompt for a hardened one."
     },
     "rag": {
